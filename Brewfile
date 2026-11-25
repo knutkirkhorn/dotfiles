@@ -15,6 +15,7 @@ brew "cocoapods"
 brew "fastlane"
 brew "openconnect" # For VPN
 brew "mysql-client"
+brew "glab"
 
 # Specific taps
 # jwt-cli (https://github.com/mike-engel/jwt-cli)
