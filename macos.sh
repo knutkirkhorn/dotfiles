@@ -8,7 +8,8 @@ set -euo pipefail
 brew bundle
 
 # Install Node using Fast Node Manager (fnm)
-fnm install 24
+fnm install 26
+fnm use 26
 
 # Cleanup
 brew cleanup
