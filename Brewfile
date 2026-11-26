@@ -28,6 +28,8 @@ cask "jurplel/tap/instant-space-switcher"
 brew "steipete/tap/codexbar"
 # Desktop Plus (https://github.com/desktop-plus/desktop-plus)
 cask "desktop-plus/tap/desktop-plus"
+# xcodes (https://github.com/XcodesOrg/xcodes)
+brew "xcodesorg/made/xcodes"
 
 # GUI apps
 cask "firefox"
