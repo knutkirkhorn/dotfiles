@@ -207,6 +207,64 @@ Override the defaults when running manually:
 MACOS_STORAGE_ALERT_THRESHOLD_PERCENT=25 MACOS_STORAGE_ALERT_VOLUME=/ bash scripts/check-macos-storage.sh
 ```
 
+## Automation runner for protected data
+
+macOS blocks launchd jobs from reading other apps' data (for example the
+Firefox profile in `~/Library/Application Support/Firefox`) with
+`EPERM: operation not permitted` unless the binary has Full Disk Access. The
+grant is tied to the binary's real path and code signature, so it is silently
+lost when the binary changes:
+
+- Homebrew installs each version under a new path (`/opt/homebrew/Cellar/bun/<version>/bin/bun`), so `brew upgrade` drops the grant.
+- Electron in `node_modules` is ad-hoc signed, so every reinstall looks like a new app.
+
+[`scripts/automation-runner.c`](scripts/automation-runner.c) is a tiny launcher
+that starts a command as a child process and waits for it. macOS attributes the
+child to the launcher, so granting Full Disk Access to the launcher once covers
+any version of `bun`, Electron, or whatever it runs.
+
+### Set up
+
+Build it to a stable path outside the repo, and do not rebuild it afterwards
+(rebuilding changes its signature and drops the grant):
+
+```sh
+mkdir -p ~/.local/bin
+clang -O2 -o ~/.local/bin/automation-runner scripts/automation-runner.c
+```
+
+Then add `~/.local/bin/automation-runner` under System Settings > Privacy &
+Security > Full Disk Access (use `Cmd+Shift+G` in the file picker to type the
+path).
+
+Anything run through the launcher gets Full Disk Access, so keep it in a
+directory only you can write to.
+
+### Use it in a launchd job
+
+Put the launcher first in `ProgramArguments`, followed by the existing command:
+
+```xml
+<key>ProgramArguments</key>
+<array>
+	<string>/Users/knutkirkhorn/.local/bin/automation-runner</string>
+	<string>/opt/homebrew/bin/bun</string>
+	<string>/Users/knutkirkhorn/dev/personal/visma-duty-auto-syncer/src/index.ts</string>
+	<string>sync</string>
+</array>
+```
+
+The command must be an absolute path; the launcher does not search `PATH`. Its
+exit code is passed through, or `127` if the command could not be started.
+
+Reload the job and run it once to check access:
+
+```sh
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/<label>.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist
+launchctl kickstart gui/$(id -u)/<label>
+```
+
 ## Teams Norwegian holiday Out of Office
 
 `scripts/teams-norwegian-holidays-ics-generator.ts` finds Norwegian public holidays with `date-holidays` and writes an `.ics` calendar file with all-day out-of-office events.
