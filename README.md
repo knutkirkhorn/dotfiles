@@ -97,6 +97,12 @@ Windows setup scripts live under [`windows/`](windows/). Run [`windows/windows.p
 .\windows\windows.ps1
 ```
 
+Run [`windows/bootstrap.ps1`](windows/bootstrap.ps1) to sync repository-managed Cursor and agent files into your home directory.
+
+```powershell
+.\windows\bootstrap.ps1
+```
+
 ## ClickUp weekly meeting sync
 
 `scripts/sync-clickup-weekly-meetings.ts` is the single weekly ClickUp entry
