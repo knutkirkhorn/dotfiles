@@ -61,10 +61,6 @@ cp "$DOTFILES_DIR/.cursor/rules/general-coding-practices.mdc" "$CURSOR_RULES_DIR
 cp "$DOTFILES_DIR/.cursor/rules/docker-compose.mdc" "$CURSOR_RULES_DIR/docker-compose.mdc"
 cp "$DOTFILES_DIR/.cursor/rules/javascript-typescript.mdc" "$CURSOR_RULES_DIR/javascript-typescript.mdc"
 cp "$DOTFILES_DIR/.cursor/rules/prefer-uv-over-pip.mdc" "$CURSOR_RULES_DIR/prefer-uv-over-pip.mdc"
-# Copy Cursor skills to home directory
-CURSOR_SKILLS_DIR="$HOME/.cursor/skills"
-mkdir -p "$CURSOR_SKILLS_DIR/iso-compliance-review"
-cp "$DOTFILES_DIR/.cursor/skills/iso-compliance-review/SKILL.md" "$CURSOR_SKILLS_DIR/iso-compliance-review/SKILL.md"
 
 # Symlink optional agent configuration stored outside this repository
 AGENT_EXTRAS_DIR="$HOME/.config/dotfiles/agent-extras"
