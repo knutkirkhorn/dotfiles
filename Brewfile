@@ -51,6 +51,7 @@ cask "stats"
 cask "thaw"
 cask "vorssaint"
 cask "tablepro"
+cask "t3-code"
 
 # Mac App Store apps
 mas "Pure Paste", id: 1611378436
