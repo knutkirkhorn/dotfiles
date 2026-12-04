@@ -18,6 +18,13 @@ function mkdc() {
 	mkdir -p "$1" && cd "$1" && npm init -y && code .
 }
 
+# List npm dependencies sorted by when their latest version was published (oldest first)
+function stale-packages() {
+	local dotfiles_dir
+	dotfiles_dir="$(dirname "$(readlink "$HOME/.functions")")"
+	bun run "$dotfiles_dir/scripts/stale-packages.ts" "$@"
+}
+
 function sqlpretty() {
 	# Really dumb CLI function that uses the clipboard and removes:
 	# - '\n'

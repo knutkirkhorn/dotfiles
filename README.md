@@ -265,6 +265,31 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist
 launchctl kickstart gui/$(id -u)/<label>
 ```
 
+## Stale npm packages
+
+The `stale-packages` shell function (from [`.functions`](.functions)) runs
+[`scripts/stale-packages.ts`](scripts/stale-packages.ts). It lists the
+dependencies and devDependencies in a `package.json` sorted by when their latest
+version was published, oldest first, to help spot unmaintained packages.
+
+For each package it looks up the npm registry and prints a table with the latest
+version, its publish date, the years since that publish, and the deprecation
+message if the latest version is deprecated. Dependencies that do not come from
+the registry (`workspace:`, `file:`, `link:`, git, GitHub and URL specs) are
+skipped. Packages that cannot be fetched are listed with an error.
+
+Check `package.json` in the current directory:
+
+```sh
+stale-packages
+```
+
+Check another `package.json`:
+
+```sh
+stale-packages path/to/package.json
+```
+
 ## Teams Norwegian holiday Out of Office
 
 `scripts/teams-norwegian-holidays-ics-generator.ts` finds Norwegian public holidays with `date-holidays` and writes an `.ics` calendar file with all-day out-of-office events.
