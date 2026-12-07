@@ -11,16 +11,14 @@ set -euo pipefail
 
 usage() {
 	cat <<'EOF'
-Usage: macos-fromsource.sh [all|mouser|launchmanager]
+Usage: macos-fromsource.sh [all|mouser]
 
-  all             Build Mouser and LaunchManager (default)
+  all             Build Mouser (default)
   mouser          Build only Mouser
-  launchmanager   Build only LaunchManager
 
 Environment:
   MOUSER_INSTALL_FROM_RELEASE=1  Install Mouser from GitHub release instead of source
   MOUSER_SOURCE_DIR              Override Mouser clone path (default: ~/dev/Mouser)
-  LAUNCHMANAGER_SOURCE_DIR       Override LaunchManager clone path (default: ~/dev/LaunchManager)
 EOF
 }
 
@@ -73,58 +71,11 @@ install_mouser() {
 	fi
 }
 
-# LaunchManager (https://github.com/Sean10000/LaunchManager)
-build_launchmanager_from_source() {
-	local source_dir="${LAUNCHMANAGER_SOURCE_DIR:-$HOME/dev/LaunchManager}"
-	local archive_path="$source_dir/build/LaunchManager.xcarchive"
-	local app_path
-
-	if [[ -d "$source_dir/.git" ]]; then
-		git -C "$source_dir" pull --ff-only
-	else
-		git clone https://github.com/Sean10000/LaunchManager.git "$source_dir"
-	fi
-
-	mkdir -p "$source_dir/build"
-	rm -rf "$archive_path"
-
-	(
-		cd "$source_dir"
-		xcodebuild archive \
-			-project LaunchManager.xcodeproj \
-			-scheme LaunchManager \
-			-configuration Release \
-			-archivePath "$archive_path" \
-			ARCHS="arm64 x86_64" \
-			ONLY_ACTIVE_ARCH=NO \
-			CODE_SIGN_IDENTITY="-" \
-			CODE_SIGNING_REQUIRED=NO \
-			AD_HOC_CODE_SIGNING_ALLOWED=YES \
-			DEVELOPMENT_TEAM=""
-	)
-
-	app_path="$(find "$archive_path" -name "LaunchManager.app" -maxdepth 5 | head -1)"
-	if [[ -z "$app_path" || ! -d "$app_path" ]]; then
-		echo "LaunchManager archive did not produce LaunchManager.app" >&2
-		exit 1
-	fi
-
-	rm -rf /Applications/LaunchManager.app
-	ditto "$app_path" /Applications/LaunchManager.app
-}
-
 target="${1:-all}"
 
 case "$target" in
-	all)
+	all | mouser)
 		install_mouser
-		build_launchmanager_from_source
-		;;
-	mouser)
-		install_mouser
-		;;
-	launchmanager)
-		build_launchmanager_from_source
 		;;
 	-h | --help | help)
 		usage

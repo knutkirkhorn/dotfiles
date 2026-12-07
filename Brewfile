@@ -31,6 +31,8 @@ brew "steipete/tap/codexbar"
 cask "desktop-plus/tap/desktop-plus"
 # xcodes (https://github.com/XcodesOrg/xcodes)
 brew "xcodesorg/made/xcodes"
+# LaunchManager (https://github.com/Sean10000/LaunchManager)
+cask "sean10000/tap/launchmanager"
 
 # GUI apps
 cask "firefox"
