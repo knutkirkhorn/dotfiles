@@ -93,6 +93,14 @@ if [ -d "$AGENT_EXTRAS_DIR/.agents" ]; then
 	cp -R "$AGENT_EXTRAS_DIR/.agents/." "$HOME/.agents/"
 fi
 
+# Stop Cursor from adding itself as co-author on commits and pull requests
+cursor_cli_config=~/.cursor/cli-config.json
+if [ -f "$cursor_cli_config" ] && ! jq -e '.attribution.attributeCommitsToAgent == false and .attribution.attributePRsToAgent == false' "$cursor_cli_config" >/dev/null 2>&1; then
+	jq '.attribution.attributeCommitsToAgent = false | .attribution.attributePRsToAgent = false' "$cursor_cli_config" >"$cursor_cli_config.tmp" &&
+		mv "$cursor_cli_config.tmp" "$cursor_cli_config"
+fi
+unset cursor_cli_config
+
 # Symlink and reload launchd jobs
 LAUNCH_AGENTS_DIR="$HOME/Library/LaunchAgents"
 LAUNCHD_DOMAIN="gui/$(id -u)"
