@@ -10,6 +10,8 @@ winget install --id "TablePlus.TablePlus" --exact --source winget --accept-sourc
 winget install -e --id Spotify.Spotify
 winget install -e --id Discord.Discord
 winget install -e --id Microsoft.VisualStudioCode
+# Raycast
+winget install -e --id 9PFXXSHC64H3 --source msstore
 winget install -e --id Proxyman.Proxyman
 winget install -e --id Obsidian.Obsidian
 
