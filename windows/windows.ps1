@@ -14,6 +14,9 @@ winget install -e --id Microsoft.VisualStudioCode
 winget install -e --id 9PFXXSHC64H3 --source msstore
 winget install -e --id Proxyman.Proxyman
 winget install -e --id Obsidian.Obsidian
+winget install -e --id Docker.DockerDesktop
+winget install -e --id T3Tools.T3Code
+winget install -e --id Anomaly.OpenCode.Desktop
 
 # CLI Apps
 winget install --id=astral-sh.uv  -e
@@ -22,3 +25,5 @@ winget install --id Git.Git -e --source winget
 # scrcpy (https://github.com/Genymobile/scrcpy)
 winget install -e --id Genymobile.scrcpy
 winget install --id GitHub.cli -e
+winget install -e --id GLab.GLab
+winget install -e --id Rustlang.Rustup
