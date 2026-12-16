@@ -9,6 +9,7 @@ const DEFAULT_SUBJECT_PREFIX = 'Out of office';
 const SCRIPT_PATH = 'scripts/teams-norwegian-holidays-ics-generator.ts';
 
 interface CliOptions {
+	dryRun: boolean;
 	holidayTimeZone: string;
 	icsPath?: string;
 	subjectPrefix: string;
@@ -23,6 +24,7 @@ interface HolidayDay {
 function parseArgs(argv: string[]): CliOptions {
 	const now = new Date();
 	const options: CliOptions = {
+		dryRun: false,
 		holidayTimeZone: process.env.HOLIDAY_TIME_ZONE ?? DEFAULT_HOLIDAY_TIME_ZONE,
 		subjectPrefix:
 			process.env.TEAMS_OUT_OF_OFFICE_SUBJECT_PREFIX ?? DEFAULT_SUBJECT_PREFIX,
@@ -54,11 +56,18 @@ function parseArgs(argv: string[]): CliOptions {
 				options.subjectPrefix = next;
 				index++;
 				break;
+			case '--dry-run':
+				options.dryRun = true;
+				break;
 			case '--help':
 			case '-h':
 				printHelp();
 				process.exit(0);
 			default:
+				if (/^\d{4}$/.test(arg)) {
+					options.year = parseYear(arg);
+					break;
+				}
 				throw new Error(`Unknown argument: ${arg}`);
 		}
 	}
@@ -78,11 +87,12 @@ function printHelp() {
 	console.log(`Create an ICS file with Norwegian public holidays as out-of-office events.
 
 Usage:
-  bun run ${SCRIPT_PATH} [options]
+  bun run ${SCRIPT_PATH} [year] [options]
 
 Options:
-  --ics <path>               Write an importable .ics calendar file
-  --year <year>              Holiday year. Defaults to current year
+  [year], --year <year>      Holiday year. Defaults to current year
+  --ics <path>               .ics output path. Defaults to norwegian-holidays-<year>.ics
+  --dry-run                  Only print the holidays, without writing an .ics file
   --holiday-timezone <zone>  date-holidays timezone. Defaults to Europe/Oslo
   --subject-prefix <text>    Calendar event subject prefix. Defaults to "Out of office"
 
@@ -243,13 +253,11 @@ async function main() {
 
 	printPlan(holidays, options);
 
-	if (!options.icsPath) {
-		console.log('\nPass --ics <path> to write an importable calendar file.');
-		return;
-	}
+	if (options.dryRun) return;
 
-	await writeIcsFile(holidays, options, options.icsPath);
-	printImportInstructions(options.icsPath);
+	const icsPath = options.icsPath ?? `norwegian-holidays-${options.year}.ics`;
+	await writeIcsFile(holidays, options, icsPath);
+	printImportInstructions(icsPath);
 }
 
 if (import.meta.main) {

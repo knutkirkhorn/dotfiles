@@ -300,16 +300,17 @@ stale-packages path/to/package.json
 
 `scripts/teams-norwegian-holidays-ics-generator.ts` finds Norwegian public holidays with `date-holidays` and writes an `.ics` calendar file with all-day out-of-office events.
 
-Preview the events:
+Create an `.ics` file for Teams/Outlook import, for example for next year. It writes `norwegian-holidays-2027.ics` by default, and the year defaults to the current year:
 
 ```sh
-bun run teams:out-of-office --year 2026
+bun run teams:out-of-office 2027
 ```
 
-Create an `.ics` file for Teams/Outlook import:
+Write to a custom path with `--ics <path>`, or only preview the events with `--dry-run`:
 
 ```sh
-bun run teams:out-of-office --year 2026 --ics norwegian-holidays-2026.ics
+bun run teams:out-of-office 2027 --ics path/to/holidays.ics
+bun run teams:out-of-office 2027 --dry-run
 ```
 
 Import it by dragging and dropping the `.ics` file into Teams, then select the regular calendar to import it into your calendar. The `.ics` file includes Outlook-specific `X-MICROSOFT-CDO-BUSYSTATUS:OOF`, but the final "show as" value depends on how Teams/Outlook imports the file.
