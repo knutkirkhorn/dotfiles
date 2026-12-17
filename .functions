@@ -286,3 +286,8 @@ function open-gitlab-pr() {
 	gitlab_pr_url="${git_remote_url}/-/merge_requests/new?merge_request%5Bsource_branch%5D=${encoded_branch}&merge_request%5Btitle%5D=${encoded_title}"
 	open "$gitlab_pr_url"
 }
+
+# Used when opencode is reinstalled and postinstall scripts are not run
+function fix-opencode-installation() {
+	cd ~/.bun/install/global/node_modules/@opencode/cli && node ./postinstall.mjs
+}
