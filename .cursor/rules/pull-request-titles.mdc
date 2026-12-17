@@ -1,0 +1,39 @@
+---
+description: Wrap package names and code identifiers in backticks in pull/merge request titles and commit subjects
+alwaysApply: true
+---
+
+# Pull and merge request titles
+
+Squash merges usually use the pull/merge request title as the commit subject,
+so apply the same format to commit subjects.
+
+- Start with a conventional commit type when the repository uses them:
+  `feat:`, `fix:`, `refactor:`, `perf:`, `chore:`, `docs:`, `test:`.
+- Wrap in backticks every:
+  - package name: `react-select`, `eslint-plugin-unicorn`, `@tanstack/react-table`
+  - library or tool name used as a dependency: `TanStack Table`, `Tiptap`, `Redux`
+  - code identifier: components, functions, hooks, props, files, APIs,
+    e.g. `createReactClass`, `UNSAFE_`, `RichTextEditor`, `propTypes`
+- Keep version numbers and plain words outside the backticks, with normal
+  spaces around each code span.
+- When editing an existing title, keep the same format.
+
+## Examples
+
+```text
+❌ chore: update highcharts to 13 and react-dropzone to 20
+✅ chore: update `highcharts` to 13 and `react-dropzone` to 20
+
+❌ refactor: replace react-virtualized-select with react-select v5
+✅ refactor: replace `react-virtualized-select` with `react-select` v5
+
+❌ refactor: convert createReactClass components to function components
+✅ refactor: convert `createReactClass` components to function components
+
+❌ refactor: remove redux, react-redux and redux-saga
+✅ refactor: remove `redux`, `react-redux` and `redux-saga`
+
+❌ refactor: replace`reactable` with a `TanStack Table` based table
+✅ refactor: replace `reactable` with a `TanStack Table` based table
+```
