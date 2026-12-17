@@ -6,6 +6,7 @@
 #   ./macos/check-apps-homebrew.sh
 #   ./macos/check-apps-homebrew.sh --strict-mas
 #   ./macos/check-apps-homebrew.sh --adoptable
+#   ./macos/check-apps-homebrew.sh --renamed
 #
 # Environment:
 #   APPS_HOMEBREW_ALLOWLIST  Override allowlist file path
@@ -26,10 +27,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ALLOWLIST_FILE="${APPS_HOMEBREW_ALLOWLIST:-$SCRIPT_DIR/apps-homebrew-allowlist.txt}"
 STRICT_MAS=0
 ADOPTABLE=0
+RENAMED=0
 
 usage() {
 	cat <<'EOF'
-Usage: check-apps-homebrew.sh [--strict-mas] [--adoptable] [-h|--help]
+Usage: check-apps-homebrew.sh [--strict-mas] [--adoptable] [--renamed] [-h|--help]
 
 Compare .app bundles in /Applications and ~/Applications against apps
 managed by installed Homebrew casks (via Caskroom).
@@ -41,12 +43,19 @@ App Store apps.
 Use --adoptable to show possible adoption commands by app name (requires jq).
 Check installed signatures and Gatekeeper status. No casks are downloaded or installed.
 
+Use --renamed to show former names of Brewfile casks and flag outdated
+entries (requires jq). Renames do not count as unmanaged apps.
+
 Exit 1 when any unmanaged app remains after allowlisting.
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
+	--renamed)
+		RENAMED=1
+		shift
+		;;
 	--adoptable)
 		ADOPTABLE=1
 		shift
@@ -258,6 +267,30 @@ show_adoption_report() {
 	fi
 }
 
+show_renamed_casks() {
+	local names name report
+	local -a casks=()
+	names="$(brew bundle list --cask --file="$SCRIPT_DIR/../Brewfile")"
+	while IFS= read -r name; do
+		[[ -n "$name" ]] && casks+=("$name")
+	done <<<"$names"
+
+	echo
+	echo "  ${BOLD}Renamed Brewfile casks${NC}"
+	if [[ ${#casks[@]} -eq 0 ]]; then
+		echo "    No casks in Brewfile"
+		return
+	fi
+
+	report="$(brew info --cask --json=v2 "${casks[@]}" | jq -r --arg names "$names" '
+		($names | split("\n")) as $listed |
+		.casks[] | .old_tokens[]? as $old |
+		"    \($old) → \(.token) " +
+		(if $listed | index($old) then "(update Brewfile)" else "(already current)" end)
+	')"
+	echo "${report:-    No renamed casks}"
+}
+
 managed_count="$(wc -l <"$managed_file" | tr -d ' ')"
 installed_count="$(wc -l <"$installed_file" | tr -d ' ')"
 unmanaged_count="$(wc -l <"$unmanaged_file" | tr -d ' ')"
@@ -298,6 +331,10 @@ else
 	while IFS= read -r app; do
 		[[ -n "$app" ]] && echo "    - $app"
 	done <"$unmanaged_file"
+fi
+
+if [[ "$RENAMED" -eq 1 ]]; then
+	show_renamed_casks
 fi
 
 echo ""
