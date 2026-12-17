@@ -61,6 +61,9 @@ cask "vlc"
 cask "unsloth"
 cask "rectangle"
 cask "opencode-desktop"
+cask "chatgpt"
+cask "microsoft-edge"
+cask "android-studio"
 
 # Mac App Store apps
 mas "Pure Paste", id: 1611378436
