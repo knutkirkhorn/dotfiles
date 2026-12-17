@@ -64,6 +64,7 @@ cask "opencode-desktop"
 cask "chatgpt"
 cask "microsoft-edge"
 cask "android-studio"
+cask "openchamber"
 
 # Mac App Store apps
 mas "Pure Paste", id: 1611378436
