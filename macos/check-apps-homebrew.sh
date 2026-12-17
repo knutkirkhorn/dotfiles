@@ -39,7 +39,7 @@ By default, Mac App Store apps (receipt present) and Apple system apps
 App Store apps.
 
 Use --adoptable to show possible adoption commands by app name (requires jq).
-No commands are executed.
+Check installed signatures and Gatekeeper status. No casks are downloaded or installed.
 
 Exit 1 when any unmanaged app remains after allowlisting.
 EOF
@@ -185,6 +185,79 @@ while IFS= read -r app; do
 	echo "$app" >>"$unmanaged_file"
 done <"$installed_file"
 
+show_installed_app_checks() {
+	local path="$1" details developer team reason
+	details="$(codesign -dv --verbose=2 "$path" 2>&1 || true)"
+	developer="$(sed -n 's/^Authority=//p' <<<"$details" | head -n 1)"
+	team="$(sed -n 's/^TeamIdentifier=//p' <<<"$details")"
+
+	echo "      Developer   ${developer:-Unknown}"
+	echo "      Team ID     ${team:-Unknown}"
+	if reason="$(codesign --verify --deep --strict "$path" 2>&1)"; then
+		echo "      Signature   ${GREEN}✓ Valid${NC}"
+	else
+		echo "      Signature   ${RED}✗ Could not verify${NC}"
+		echo "                  ${reason%%$'\n'*}"
+	fi
+	if [[ "$gatekeeper_status" != "assessments enabled" ]]; then
+		echo "      Gatekeeper  ${YELLOW}⚠ Disabled or unavailable${NC}"
+	elif reason="$(spctl --assess --verbose --type execute "$path" 2>&1)"; then
+		echo "      Gatekeeper  ${GREEN}✓ Accepted${NC}"
+	else
+		echo "      Gatekeeper  ${RED}✗ Rejected or unavailable${NC}"
+		echo "                  ${reason%%$'\n'*}"
+	fi
+}
+
+show_adoption_report() {
+	local catalog matched unmatched app path gatekeeper_status
+	catalog="$(curl -fsSL https://formulae.brew.sh/api/cask.json | jq -ec --rawfile apps "$unmanaged_file" '
+		($apps | split("\n") | map(select(length > 0))) as $names |
+		reduce (.[] | select(.disabled != true and .tap == "homebrew/cask") |
+			{token, homepage, url, sha256} as $cask |
+			.artifacts[] | select(.app?) |
+			((.app[1].target // .app[0]) | split("/") | last) as $name |
+			select($names | index($name)) | {name: $name, cask: $cask}
+		) as $entry ({}; .[$entry.name] += [$entry.cask]) |
+		{matches: ., unmatched: ($names - keys)}
+	')"
+
+	matched="$(jq '.matches | length' <<<"$catalog")"
+	unmatched="$(jq '.unmatched | length' <<<"$catalog")"
+	if [[ "$matched" -gt 0 ]]; then
+		gatekeeper_status="$(spctl --status 2>/dev/null || true)"
+		echo
+		echo "  ${BOLD}${GREEN}Possible matches ($matched)${NC}"
+		echo "  Matched by filename only. Signature and Gatekeeper checks apply to installed apps."
+		while IFS= read -r app; do
+			path="/Applications/$app"
+			[[ -d "$path" ]] || path="$HOME/Applications/$app"
+			echo
+			echo "    ${BOLD}$path${NC}"
+			show_installed_app_checks "$path"
+			jq -r --arg app "$app" --arg green "$GREEN" --arg yellow "$YELLOW" \
+				--arg cyan "$CYAN" --arg reset "$NC" '
+				def host: ((. // "") | split("/")[2] // "Unknown");
+				.matches[$app][] |
+				"",
+				"      Official    \($green)✓ homebrew/cask/\(.token)\($reset)",
+				"      Homepage    \(.homepage | host)",
+				"      Download    \(.url | host)",
+				"      SHA-256     " + (if (.sha256 // "" | test("^[0-9a-fA-F]{64}$"))
+					then "\($green)✓ Listed in catalog\($reset)"
+					else "\($yellow)⚠ No checksum listed\($reset)" end),
+				"      Publisher   \($yellow)⚠ Match unverified\($reset)",
+				"      \($cyan)brew install --cask --adopt \(("homebrew/cask/" + .token) | @sh)\($reset)"
+			' <<<"$catalog"
+		done < <(jq -r '.matches | keys[]' <<<"$catalog")
+	fi
+	if [[ "$unmatched" -gt 0 ]]; then
+		echo
+		echo "  ${BOLD}${YELLOW}No matching cask ($unmatched)${NC}"
+		jq -r '.unmatched[] | "    \(.)"' <<<"$catalog"
+	fi
+}
+
 managed_count="$(wc -l <"$managed_file" | tr -d ' ')"
 installed_count="$(wc -l <"$installed_file" | tr -d ' ')"
 unmanaged_count="$(wc -l <"$unmanaged_file" | tr -d ' ')"
@@ -219,33 +292,7 @@ FAIL=$unmanaged_count
 if [[ "$unmanaged_count" -eq 0 ]]; then
 	echo "  ${GREEN}PASS${NC}: all non-allowlisted apps are Homebrew Cask or App Store managed"
 elif [[ "$ADOPTABLE" -eq 1 ]]; then
-	curl -fsSL https://formulae.brew.sh/api/cask.json | jq -er --rawfile apps "$unmanaged_file" \
-		--arg green "$GREEN" --arg yellow "$YELLOW" --arg cyan "$CYAN" \
-		--arg bold "$BOLD" --arg reset "$NC" '
-		(reduce (.[] | select(.disabled != true) | .token as $token |
-			.artifacts[] | select(.app?) |
-			{ name: ((.app[1].target // .app[0]) | split("/") | last), token: $token }
-		) as $entry ({}; .[$entry.name] += [$entry.token])) as $catalog |
-		($apps | split("\n") | map(select(length > 0))) as $names |
-		($names | map(select($catalog[.] != null))) as $matched |
-		($names - $matched) as $unmatched |
-		($matched | map(length) | max // 0) as $width |
-		def padded: . + (" " * ($width - length + 3));
-		if ($matched | length) > 0 then
-			"",
-			"  \($bold)\($green)Possible matches (\($matched | length))\($reset)",
-			"  Homebrew verifies each app before adoption.",
-			"",
-			($matched[] as $name | $catalog[$name] | to_entries[] |
-				(if .key == 0 then $name else "" end) as $label |
-				"    \($label | padded)\($cyan)brew install --cask --adopt \($bold)\(.value | @sh)\($reset)")
-		else empty end,
-		if ($unmatched | length) > 0 then
-			"",
-			"  \($bold)\($yellow)No matching cask (\($unmatched | length))\($reset)",
-			($unmatched[] | "    \(.)")
-		else empty end
-	'
+	show_adoption_report
 else
 	echo "  ${RED}FAIL${NC}: $unmanaged_count app(s) installed outside Homebrew Cask:"
 	while IFS= read -r app; do

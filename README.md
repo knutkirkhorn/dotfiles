@@ -89,7 +89,7 @@ Check that GUI apps are Homebrew Cask-managed (allowlist: [`macos/apps-homebrew-
 ./macos/check-apps-homebrew.sh
 ```
 
-Use `--adoptable` to fetch the Homebrew cask catalog and print suggested adoption commands alongside unmatched apps (requires `jq`). Matches use bundle names only. Homebrew checks for identical artifacts when you run a suggested command.
+Use `--adoptable` to fetch the Homebrew cask catalog and print suggested adoption commands alongside unmatched apps (requires `jq`). Matches use bundle names only. The report checks the installed app’s signature and Gatekeeper status and shows its developer and Team ID. Download hosts and checksum availability come from the catalog. No app is downloaded, so the publisher match remains unverified. Do not rely on `--adopt` to verify publisher identity.
 
 ### Windows
 
