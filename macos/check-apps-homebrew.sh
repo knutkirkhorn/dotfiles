@@ -43,8 +43,8 @@ App Store apps.
 Use --adoptable to show possible adoption commands by app name (requires jq).
 Check installed signatures and Gatekeeper status. No casks are downloaded or installed.
 
-Use --renamed to show former names of Brewfile casks and flag outdated
-entries (requires jq). Renames do not count as unmanaged apps.
+Use --renamed to show former names of Brewfile formulae and casks
+and flag outdated entries (requires jq). Renames do not count as unmanaged apps.
 
 Exit 1 when any unmanaged app remains after allowlisting.
 EOF
@@ -267,31 +267,35 @@ show_adoption_report() {
 	fi
 }
 
-show_renamed_casks() {
-	local names name
-	local -a casks=()
-	names="$(brew bundle list --cask --file="$SCRIPT_DIR/../Brewfile")"
+show_renamed_packages() {
+	local kind="$1" names name
+	local -a packages=()
+	names="$(brew bundle list "--$kind" --file="$SCRIPT_DIR/../Brewfile")"
 	while IFS= read -r name; do
-		[[ -n "$name" ]] && casks+=("$name")
+		[[ -n "$name" ]] && packages+=("$name")
 	done <<<"$names"
 
 	echo
-	echo "  ${BOLD}Brewfile cask names${NC}"
-	if [[ ${#casks[@]} -eq 0 ]]; then
-		echo "    No casks in Brewfile"
+	echo "  ${BOLD}Brewfile $kind names${NC}"
+	if [[ ${#packages[@]} -eq 0 ]]; then
+		echo "    No $kind entries in Brewfile"
 		return
 	fi
 
-	brew info --cask --json=v2 "${casks[@]}" | jq -r --arg names "$names" \
+	brew info "--$kind" --json=v2 "${packages[@]}" | jq -r --arg names "$names" --arg kind "$kind" \
 		--arg ok "${GREEN}✓${NC}" --arg warn "${YELLOW}⚠${NC}" '
 		($names | split("\n") | map(split("/") | last)) as $listed |
 		($listed | length) as $total |
-		($listed - [.casks[].token]) as $outdated |
+		(if $kind == "formula" then [.formulae[] | {current: .name, former: .oldnames}]
+		 else [.casks[] | {current: .token, former: .old_tokens}] end) as $packages |
+		[$packages[] | .current as $current | .former[]? | {old: ., current: $current}] as $renames |
+		([$renames[].old] - [$packages[].current]) as $former |
+		[$listed[] as $name | select($former | index($name)) | $name] as $outdated |
 		($outdated | length) as $count |
-		"    \(if $count == 0 then $ok else $warn end) \($total - $count)/\($total) cask names are current",
-		(.casks[] | .token as $current | .old_tokens[]? as $old |
-			if $outdated | index($old) then "    \($warn) \($old) → \(.token) (update Brewfile)"
-			elif $listed | index($current) then "    \($ok) \($old) → \(.token)"
+		"    \(if $count == 0 then $ok else $warn end) \($total - $count)/\($total) \($kind) names are current",
+		($renames[] | .current as $current | .old as $old |
+			if $outdated | index($old) then "    \($warn) \($old) → \($current) (update Brewfile)"
+			elif $listed | index($current) then "    \($ok) \($old) → \($current)"
 			else empty end),
 		"    \($count) \(if $count == 1 then "rename" else "renames" end) required"
 	'
@@ -340,7 +344,8 @@ else
 fi
 
 if [[ "$RENAMED" -eq 1 ]]; then
-	show_renamed_casks
+	show_renamed_packages formula
+	show_renamed_packages cask
 fi
 
 echo ""
