@@ -55,6 +55,12 @@ cask "thaw"
 cask "vorssaint"
 cask "tablepro"
 cask "t3-code"
+cask "google-chrome"
+cask "github"
+cask "vlc"
+cask "unsloth"
+cask "rectangle"
+cask "opencode-desktop"
 
 # Mac App Store apps
 mas "Pure Paste", id: 1611378436
