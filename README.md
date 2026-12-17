@@ -89,6 +89,8 @@ Check that GUI apps are Homebrew Cask-managed (allowlist: [`macos/apps-homebrew-
 ./macos/check-apps-homebrew.sh
 ```
 
+Use `--adoptable` to fetch the Homebrew cask catalog and print suggested adoption commands alongside unmatched apps (requires `jq`). Matches use bundle names only. Homebrew checks for identical artifacts when you run a suggested command.
+
 ### Windows
 
 Windows setup scripts live under [`windows/`](windows/). Run [`windows/windows.ps1`](windows/windows.ps1) in PowerShell to install GUI and CLI apps via `winget` (run from the repo root, or adjust the path).

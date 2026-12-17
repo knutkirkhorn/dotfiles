@@ -5,6 +5,7 @@
 # Usage:
 #   ./macos/check-apps-homebrew.sh
 #   ./macos/check-apps-homebrew.sh --strict-mas
+#   ./macos/check-apps-homebrew.sh --adoptable
 #
 # Environment:
 #   APPS_HOMEBREW_ALLOWLIST  Override allowlist file path
@@ -20,10 +21,11 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ALLOWLIST_FILE="${APPS_HOMEBREW_ALLOWLIST:-$SCRIPT_DIR/apps-homebrew-allowlist.txt}"
 STRICT_MAS=0
+ADOPTABLE=0
 
 usage() {
 	cat <<'EOF'
-Usage: check-apps-homebrew.sh [--strict-mas] [-h|--help]
+Usage: check-apps-homebrew.sh [--strict-mas] [--adoptable] [-h|--help]
 
 Compare .app bundles in /Applications and ~/Applications against apps
 managed by installed Homebrew casks (via Caskroom).
@@ -32,12 +34,19 @@ By default, Mac App Store apps (receipt present) and Apple system apps
 (com.apple.*) are treated as managed. Use --strict-mas to also fail on
 App Store apps.
 
+Use --adoptable to show possible adoption commands by app name (requires jq).
+No commands are executed.
+
 Exit 1 when any unmanaged app remains after allowlisting.
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
+	--adoptable)
+		ADOPTABLE=1
+		shift
+		;;
 	--strict-mas)
 		STRICT_MAS=1
 		shift
@@ -190,9 +199,11 @@ fi
 if [[ "$mas_count" -gt 0 ]]; then
 	if [[ "$STRICT_MAS" -eq 0 ]]; then
 		echo -e "  ${YELLOW}Accepted $mas_count Mac App Store app(s) (use --strict-mas to fail these)${NC}"
-		while IFS= read -r app; do
-			[[ -n "$app" ]] && echo "    - $app"
-		done <"$mas_file"
+		if [[ "$ADOPTABLE" -eq 0 ]]; then
+			while IFS= read -r app; do
+				[[ -n "$app" ]] && echo "    - $app"
+			done <"$mas_file"
+		fi
 	else
 		echo -e "  ${YELLOW}Mac App Store app(s) counted as unmanaged (--strict-mas)${NC}"
 	fi
@@ -203,6 +214,32 @@ FAIL=$unmanaged_count
 
 if [[ "$unmanaged_count" -eq 0 ]]; then
 	echo -e "  ${GREEN}PASS${NC}: all non-allowlisted apps are Homebrew Cask or App Store managed"
+elif [[ "$ADOPTABLE" -eq 1 ]]; then
+	curl -fsSL https://formulae.brew.sh/api/cask.json | jq -er --rawfile apps "$unmanaged_file" '
+		(reduce (.[] | select(.disabled != true) | .token as $token |
+			.artifacts[] | select(.app?) |
+			{ name: ((.app[1].target // .app[0]) | split("/") | last), token: $token }
+		) as $entry ({}; .[$entry.name] += [$entry.token])) as $catalog |
+		($apps | split("\n") | map(select(length > 0))) as $names |
+		($names | map(select($catalog[.] != null))) as $matched |
+		($names - $matched) as $unmatched |
+		($matched | map(length) | max // 0) as $width |
+		def padded: . + (" " * ($width - length + 3));
+		if ($matched | length) > 0 then
+			"",
+			"  Possible matches (\($matched | length))",
+			"  Homebrew verifies each app before adoption.",
+			"",
+			($matched[] as $name | $catalog[$name] | to_entries[] |
+				(if .key == 0 then $name else "" end) as $label |
+				"    \($label | padded)brew install --cask --adopt \(.value | @sh)")
+		else empty end,
+		if ($unmatched | length) > 0 then
+			"",
+			"  No matching cask (\($unmatched | length))",
+			($unmatched[] | "    \(.)")
+		else empty end
+	'
 else
 	echo -e "  ${RED}FAIL${NC}: $unmanaged_count app(s) installed outside Homebrew Cask:"
 	while IFS= read -r app; do
