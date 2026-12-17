@@ -1,0 +1,20 @@
+---
+description: Suggest a short Conventional Commit message after code changes
+alwaysApply: true
+---
+
+# Suggest a commit message
+
+After making code changes, end the final response with **Suggested commit message:** followed by one copyable line in a `text` code block. Skip this for read-only tasks.
+
+- Use `type: description` or `type(scope): description` when a scope adds clarity.
+- Choose the type that fits the change, such as `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, or `chore`.
+- Start the description with an imperative verb. Describe the main change you made, excluding unrelated edits.
+- Aim for 50 characters or fewer, with no trailing period.
+- Suggest only. Do not stage or commit unless explicitly requested.
+
+Example:
+
+```text
+fix(auth): preserve the return URL after login
+```

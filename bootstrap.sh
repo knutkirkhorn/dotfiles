@@ -62,6 +62,7 @@ cp "$DOTFILES_DIR/.cursor/rules/docker-compose.mdc" "$CURSOR_RULES_DIR/docker-co
 cp "$DOTFILES_DIR/.cursor/rules/javascript-typescript.mdc" "$CURSOR_RULES_DIR/javascript-typescript.mdc"
 cp "$DOTFILES_DIR/.cursor/rules/prefer-uv-over-pip.mdc" "$CURSOR_RULES_DIR/prefer-uv-over-pip.mdc"
 cp "$DOTFILES_DIR/.cursor/rules/pull-request-titles.mdc" "$CURSOR_RULES_DIR/pull-request-titles.mdc"
+cp "$DOTFILES_DIR/.cursor/rules/suggest-commit-message.mdc" "$CURSOR_RULES_DIR/suggest-commit-message.mdc"
 
 # Symlink optional agent configuration stored outside this repository
 AGENT_EXTRAS_DIR="$HOME/.config/dotfiles/agent-extras"
