@@ -26,6 +26,9 @@ ln -sf "$DOTFILES_DIR/.functions" "$HOME/.functions"
 ln -sf "$DOTFILES_DIR/.bash_profile" "$HOME/.bash_profile"
 ln -sf "$DOTFILES_DIR/global.gitignore" "$HOME/.gitignore"
 
+mkdir -p "$HOME/.config/ghostty"
+ln -sfn "$DOTFILES_DIR/.config/ghostty/config" "$HOME/.config/ghostty/config"
+
 # Make sure .zshrc imports .bash_profile
 ZSHRC_FILE="$HOME/.zshrc"
 touch "$ZSHRC_FILE"
