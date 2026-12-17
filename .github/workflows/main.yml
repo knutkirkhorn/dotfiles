@@ -60,4 +60,4 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun ci
       - run: bun lint
-      - run: bun format:check
+      - run: bun fmt --check
