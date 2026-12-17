@@ -12,11 +12,15 @@
 
 set -euo pipefail
 
-GREEN='\033[0;32m'
-RED='\033[0;31m'
-YELLOW='\033[0;33m'
-BOLD='\033[1m'
-NC='\033[0m'
+GREEN='' RED='' YELLOW='' CYAN='' BOLD='' NC=''
+if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-}" != dumb ]]; then
+	GREEN=$'\033[32m'
+	RED=$'\033[31m'
+	YELLOW=$'\033[33m'
+	CYAN=$'\033[36m'
+	BOLD=$'\033[1m'
+	NC=$'\033[0m'
+fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ALLOWLIST_FILE="${APPS_HOMEBREW_ALLOWLIST:-$SCRIPT_DIR/apps-homebrew-allowlist.txt}"
@@ -79,7 +83,7 @@ if [[ ! -d "$CASKROOM" ]]; then
 	exit 1
 fi
 
-echo -e "${BOLD}Check: applications installed via Homebrew Cask${NC}"
+echo "${BOLD}Check: applications installed via Homebrew Cask${NC}"
 
 # Collect .app basenames owned by installed casks
 managed_file="$(mktemp)"
@@ -193,19 +197,19 @@ echo "  Homebrew Cask manages $managed_count app bundle(s)"
 echo "  Allowlisted: $allowlist_count"
 
 if [[ "$apple_count" -gt 0 ]]; then
-	echo -e "  ${YELLOW}Skipped $apple_count Apple system app(s) (com.apple.*)${NC}"
+	echo "  ${YELLOW}Skipped $apple_count Apple system app(s) (com.apple.*)${NC}"
 fi
 
 if [[ "$mas_count" -gt 0 ]]; then
 	if [[ "$STRICT_MAS" -eq 0 ]]; then
-		echo -e "  ${YELLOW}Accepted $mas_count Mac App Store app(s) (use --strict-mas to fail these)${NC}"
+		echo "  ${YELLOW}Accepted $mas_count Mac App Store app(s) (use --strict-mas to fail these)${NC}"
 		if [[ "$ADOPTABLE" -eq 0 ]]; then
 			while IFS= read -r app; do
 				[[ -n "$app" ]] && echo "    - $app"
 			done <"$mas_file"
 		fi
 	else
-		echo -e "  ${YELLOW}Mac App Store app(s) counted as unmanaged (--strict-mas)${NC}"
+		echo "  ${YELLOW}Mac App Store app(s) counted as unmanaged (--strict-mas)${NC}"
 	fi
 fi
 
@@ -213,9 +217,11 @@ PASS=$((installed_count - unmanaged_count))
 FAIL=$unmanaged_count
 
 if [[ "$unmanaged_count" -eq 0 ]]; then
-	echo -e "  ${GREEN}PASS${NC}: all non-allowlisted apps are Homebrew Cask or App Store managed"
+	echo "  ${GREEN}PASS${NC}: all non-allowlisted apps are Homebrew Cask or App Store managed"
 elif [[ "$ADOPTABLE" -eq 1 ]]; then
-	curl -fsSL https://formulae.brew.sh/api/cask.json | jq -er --rawfile apps "$unmanaged_file" '
+	curl -fsSL https://formulae.brew.sh/api/cask.json | jq -er --rawfile apps "$unmanaged_file" \
+		--arg green "$GREEN" --arg yellow "$YELLOW" --arg cyan "$CYAN" \
+		--arg bold "$BOLD" --arg reset "$NC" '
 		(reduce (.[] | select(.disabled != true) | .token as $token |
 			.artifacts[] | select(.app?) |
 			{ name: ((.app[1].target // .app[0]) | split("/") | last), token: $token }
@@ -227,28 +233,28 @@ elif [[ "$ADOPTABLE" -eq 1 ]]; then
 		def padded: . + (" " * ($width - length + 3));
 		if ($matched | length) > 0 then
 			"",
-			"  Possible matches (\($matched | length))",
+			"  \($bold)\($green)Possible matches (\($matched | length))\($reset)",
 			"  Homebrew verifies each app before adoption.",
 			"",
 			($matched[] as $name | $catalog[$name] | to_entries[] |
 				(if .key == 0 then $name else "" end) as $label |
-				"    \($label | padded)brew install --cask --adopt \(.value | @sh)")
+				"    \($label | padded)\($cyan)brew install --cask --adopt \($bold)\(.value | @sh)\($reset)")
 		else empty end,
 		if ($unmatched | length) > 0 then
 			"",
-			"  No matching cask (\($unmatched | length))",
+			"  \($bold)\($yellow)No matching cask (\($unmatched | length))\($reset)",
 			($unmatched[] | "    \(.)")
 		else empty end
 	'
 else
-	echo -e "  ${RED}FAIL${NC}: $unmanaged_count app(s) installed outside Homebrew Cask:"
+	echo "  ${RED}FAIL${NC}: $unmanaged_count app(s) installed outside Homebrew Cask:"
 	while IFS= read -r app; do
 		[[ -n "$app" ]] && echo "    - $app"
 	done <"$unmanaged_file"
 fi
 
 echo ""
-echo -e "Results: ${GREEN}$PASS passed${NC}, ${RED}$FAIL failed${NC}"
+echo "Results: ${GREEN}$PASS passed${NC}, ${RED}$FAIL failed${NC}"
 
 if [[ "$FAIL" -gt 0 ]]; then
 	exit 1
