@@ -194,6 +194,31 @@ while IFS= read -r app; do
 	echo "$app" >>"$unmanaged_file"
 done <"$installed_file"
 
+# Summarize verbose codesign output without buffering thousands of file paths
+summarize_signature_failure() {
+	awk '
+		NR == 1 { reason = $0 }
+		/^In subcomponent:/ { nested = 1 }
+		/^file added:/ { added++ }
+		/^file missing:/ { missing++ }
+		/^file modified:/ { modified++ }
+		/^file with invalid attached data: Disallowed xattr / { attribute = $8 }
+		END {
+			if (added || missing || modified) {
+				printf "Signed resources differ (%d added, %d missing, %d modified)\n", added, missing, modified
+			} else if (reason ~ /resource fork, Finder information, or similar detritus not allowed/) {
+				print "Disallowed file metadata" (attribute ? " (" attribute ")" : "")
+			} else if (reason ~ /code object is not signed at all/) {
+				print (nested ? "Unsigned nested component" : "Unsigned app")
+			} else if (reason ~ /a sealed resource is missing or invalid/) {
+				print "Missing or invalid signed resource"
+			} else {
+				print (reason ? reason : "Signature verification failed without diagnostics")
+			}
+		}
+	'
+}
+
 show_installed_app_checks() {
 	local path="$1" details developer team reason
 	details="$(codesign -dv --verbose=2 "$path" 2>&1 || true)"
@@ -202,11 +227,11 @@ show_installed_app_checks() {
 
 	echo "      Developer   ${developer:-Unknown}"
 	echo "      Team ID     ${team:-Unknown}"
-	if reason="$(codesign --verify --deep --strict "$path" 2>&1)"; then
+	# pipefail preserves the verification status after summarizing the diagnostics
+	if reason="$(LC_ALL=C codesign --verify --deep --strict --verbose=1 "$path" 2>&1 | summarize_signature_failure)"; then
 		echo "      Signature   ${GREEN}✓ Valid${NC}"
 	else
-		echo "      Signature   ${RED}✗ Could not verify${NC}"
-		echo "                  ${reason%%$'\n'*}"
+		echo "      Signature   ${RED}✗ ${reason}${NC}"
 	fi
 	if [[ "$gatekeeper_status" != "assessments enabled" ]]; then
 		echo "      Gatekeeper  ${YELLOW}⚠ Disabled or unavailable${NC}"
