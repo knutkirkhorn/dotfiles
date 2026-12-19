@@ -59,7 +59,7 @@ export function updateInstructions(
 			first !== existing.lastIndexOf(start) ||
 			last !== existing.lastIndexOf(end)
 		) {
-			throw new Error('Invalid dotfiles markers in AGENTS.md');
+			throw new Error('Invalid dotfiles markers in the instructions file');
 		}
 		return existing.slice(0, first) + rules + existing.slice(last + end.length);
 	}
@@ -71,7 +71,7 @@ export function updateInstructions(
 	if (first === -1 && existing.includes(rules)) return existing;
 	if (first === -1 || first !== existing.lastIndexOf(previous)) {
 		throw new Error(
-			'Cannot locate the previous rules uniquely in AGENTS.md. Leaving it unchanged',
+			'Cannot locate the previous rules uniquely in the instructions file. Leaving it unchanged',
 		);
 	}
 	return (
@@ -79,7 +79,28 @@ export function updateInstructions(
 	);
 }
 
-export async function generateAgents(codexHome: string): Promise<void> {
+async function syncInstructions(
+	home: string,
+	filename: string,
+	snapshotName: string,
+	rendered: string,
+) {
+	const destination = join(home, filename);
+	const snapshot = join(home, snapshotName);
+	const existing = await readOptionalFile(destination);
+	const previous = await readOptionalFile(snapshot);
+	const updated = updateInstructions(existing, rendered, previous);
+
+	await mkdir(home, {recursive: true});
+	if (existing !== updated) await writeFile(destination, updated);
+	if (previous !== rendered) await writeFile(snapshot, rendered);
+	console.log(`Synced ${destination}`);
+}
+
+export async function generateAgents(
+	codexHome: string,
+	claudeHome?: string,
+): Promise<void> {
 	const names = (await readdir(rulesDirectory))
 		.filter(name => name.endsWith('.mdc') && name !== 'dotfiles.mdc')
 		.sort();
@@ -89,22 +110,24 @@ export async function generateAgents(codexHome: string): Promise<void> {
 		),
 	);
 
-	const destination = join(codexHome, 'AGENTS.md');
-	const snapshot = join(codexHome, '.dotfiles-agents');
-	const existing = await readOptionalFile(destination);
-	const previous = await readOptionalFile(snapshot);
 	const rendered = rules.join('\n\n---\n\n');
-	const updated = updateInstructions(existing, rendered, previous);
-
-	await mkdir(codexHome, {recursive: true});
-	if (existing !== updated) await writeFile(destination, updated);
-	if (previous !== rendered) await writeFile(snapshot, rendered);
+	await syncInstructions(codexHome, 'AGENTS.md', '.dotfiles-agents', rendered);
+	if (claudeHome) {
+		await syncInstructions(
+			claudeHome,
+			'CLAUDE.md',
+			'.dotfiles-claude',
+			rendered,
+		);
+	}
 }
 
 async function main() {
 	const codexHome = process.env.CODEX_HOME || join(homedir(), '.codex');
-	await generateAgents(codexHome);
-	console.log(`Synced ${join(codexHome, 'AGENTS.md')}`);
+	const claudeHome = Bun.which('claude')
+		? process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
+		: undefined;
+	await generateAgents(codexHome, claudeHome);
 }
 
 if (import.meta.main) {

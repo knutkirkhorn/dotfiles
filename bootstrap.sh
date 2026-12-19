@@ -70,7 +70,7 @@ cp "$DOTFILES_DIR/.cursor/rules/suggest-commit-message.mdc" "$CURSOR_RULES_DIR/s
 if command -v bun >/dev/null 2>&1; then
 	bun "$DOTFILES_DIR/scripts/generate-agents.ts"
 else
-	echo "Skipping Codex instructions: install Bun and run bun run agents:generate" >&2
+	echo "Skipping agent instructions: install Bun and run bun run agents:generate" >&2
 fi
 
 # Symlink optional agent configuration stored outside this repository
