@@ -4,3 +4,6 @@
 
 # ClickUp <-> Teams calendar sync
 scripts/clickup-weekly-meetings.json
+
+# Dependency directories
+node_modules/
