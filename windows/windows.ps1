@@ -27,3 +27,4 @@ winget install -e --id Genymobile.scrcpy
 winget install --id GitHub.cli -e
 winget install -e --id GLab.GLab
 winget install -e --id Rustlang.Rustup
+winget install -e --id sharkdp.hyperfine
