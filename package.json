@@ -14,7 +14,7 @@
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
-		"@types/bun": "^1.4.5",
+		"@types/bun": "latest",
 		"eslint": "^10.17.0",
 		"eslint-config-prettier": "^10.2.0",
 		"eslint-plugin-unicorn": "^81.0.0",
