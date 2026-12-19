@@ -4,7 +4,17 @@
 
 ## Install
 
-Run this command when installing or refreshing the dotfiles
+Preview changes with `source bootstrap.sh --dry-run` in Bash or Zsh. It uses
+the current checkout, skips the pull and prompts, and leaves the shell profile,
+home directory, Git settings and launchd untouched.
+
+Run the following command to apply changes. Before replacing managed links,
+bootstrap checks for directory conflicts. It saves displaced files, old symlinks
+and any `.zshrc` it edits under a private `~/.dotfiles-backup.XXXXXXXX/`
+directory and prints the path. Backups mirror the original home paths.
+To restore an item, remove its replacement link and move the saved item back.
+The previous global Git ignore setting, if set, is saved in `core.excludesfile`.
+Cursor and agent copies are handled separately from these backups.
 
 ```sh
 source bootstrap.sh
