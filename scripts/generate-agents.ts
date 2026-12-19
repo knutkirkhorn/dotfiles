@@ -33,26 +33,50 @@ export function renderRule(name: string, source: string): string {
 	throw new Error(`Missing scope for conditional rule ${name}`);
 }
 
-export function updateInstructions(existing: string, rules: string): string {
-	const block = `${start}\n\n${rules}\n\n${end}`;
-	const first = existing.indexOf(start);
-	const last = existing.indexOf(end);
-	if (first === -1 && last === -1) {
-		return existing ? `${existing}\n\n${block}\n` : `${block}\n`;
+async function readOptionalFile(path: string): Promise<string> {
+	try {
+		return await readFile(path, 'utf8');
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
+		throw error;
+	}
+}
+
+export function updateInstructions(
+	existing: string,
+	rules: string,
+	previous = '',
+): string {
+	if (!existing) return `${rules}\n`;
+
+	// Migrate files generated before the rules were tracked separately
+	if (existing.includes(start) || existing.includes(end)) {
+		const first = existing.indexOf(start);
+		const last = existing.indexOf(end);
+		if (
+			first === -1 ||
+			last < first ||
+			first !== existing.lastIndexOf(start) ||
+			last !== existing.lastIndexOf(end)
+		) {
+			throw new Error('Invalid dotfiles markers in AGENTS.md');
+		}
+		return existing.slice(0, first) + rules + existing.slice(last + end.length);
 	}
 
-	if (
-		first === -1 ||
-		last < first ||
-		first !== existing.lastIndexOf(start) ||
-		last !== existing.lastIndexOf(end)
-	) {
+	if (!previous)
+		return existing.includes(rules) ? existing : `${existing}\n\n${rules}\n`;
+
+	const first = existing.indexOf(previous);
+	if (first === -1 && existing.includes(rules)) return existing;
+	if (first === -1 || first !== existing.lastIndexOf(previous)) {
 		throw new Error(
-			'Invalid dotfiles markers in AGENTS.md; leaving it unchanged',
+			'Cannot locate the previous rules uniquely in AGENTS.md. Leaving it unchanged',
 		);
 	}
-
-	return existing.slice(0, first) + block + existing.slice(last + end.length);
+	return (
+		existing.slice(0, first) + rules + existing.slice(first + previous.length)
+	);
 }
 
 export async function generateAgents(codexHome: string): Promise<void> {
@@ -66,17 +90,15 @@ export async function generateAgents(codexHome: string): Promise<void> {
 	);
 
 	const destination = join(codexHome, 'AGENTS.md');
-	let existing = '';
-	try {
-		existing = await readFile(destination, 'utf8');
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-	}
-	const updated = updateInstructions(existing, rules.join('\n\n---\n\n'));
-	if (existing === updated) return;
+	const snapshot = join(codexHome, '.dotfiles-agents');
+	const existing = await readOptionalFile(destination);
+	const previous = await readOptionalFile(snapshot);
+	const rendered = rules.join('\n\n---\n\n');
+	const updated = updateInstructions(existing, rendered, previous);
 
 	await mkdir(codexHome, {recursive: true});
-	await writeFile(destination, updated);
+	if (existing !== updated) await writeFile(destination, updated);
+	if (previous !== rendered) await writeFile(snapshot, rendered);
 }
 
 async function main() {

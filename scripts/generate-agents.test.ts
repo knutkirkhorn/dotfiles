@@ -23,15 +23,30 @@ test('reject malformed or unscoped conditional rules', () => {
 	).toThrow('bad.mdc');
 });
 
-test('only replace the generated section and reject broken markers', () => {
-	const original = updateInstructions('Personal notes', 'Old rule');
-	const updated = updateInstructions(`${original}More notes`, 'New rule');
-	expect(updated).toBe(`${original.replace('Old rule', 'New rule')}More notes`);
+test('remove old comments and preserve surrounding instructions', () => {
+	const original =
+		'<!-- dotfiles:begin generated Cursor rules -->\n\nOld rule\n\n<!-- dotfiles:end generated Cursor rules -->';
+	const updated = updateInstructions(
+		`Personal notes\n${original}\nMore notes`,
+		'New rule',
+	);
+	expect(updated).toBe('Personal notes\nNew rule\nMore notes');
 	expect(() => updateInstructions(original + original, 'New rule')).toThrow(
 		'markers',
 	);
 	expect(() => updateInstructions(original.slice(0, -5), 'New rule')).toThrow(
 		'markers',
+	);
+});
+
+test('replace only the previous rules, even when a rule is removed', () => {
+	const original = updateInstructions('Personal notes', 'First\nSecond');
+	expect(
+		updateInstructions(`${original}More notes`, 'First', 'First\nSecond'),
+	).toBe('Personal notes\n\nFirst\nMore notes');
+	expect(() => updateInstructions('Edited', 'New', 'Old')).toThrow('unchanged');
+	expect(() => updateInstructions('Old\nOld', 'New', 'Old')).toThrow(
+		'unchanged',
 	);
 });
 
@@ -42,6 +57,7 @@ test('sync the global rules once, keeping file and task scopes', async () => {
 	try {
 		await generateAgents(home);
 		const instructions = await readFile(destination, 'utf8');
+		expect(instructions).not.toContain('<!--');
 		expect(instructions).toContain('# Suggest a commit message');
 		expect(instructions).toContain('# General Coding Practices');
 		expect(instructions).toContain('# Pull and merge request titles');
@@ -54,7 +70,10 @@ test('sync the global rules once, keeping file and task scopes', async () => {
 		expect(instructions).not.toContain('Dotfiles Workflow');
 
 		const custom = `Personal notes\n${instructions}More notes`;
-		await writeFile(destination, custom);
+		await writeFile(destination, 'Personal notes\nOld rule\nMore notes');
+		await writeFile(join(home, '.dotfiles-agents'), 'Old rule');
+		await generateAgents(home);
+		expect(await readFile(destination, 'utf8')).toBe(custom);
 		await generateAgents(home);
 		expect(await readFile(destination, 'utf8')).toBe(custom);
 	} finally {

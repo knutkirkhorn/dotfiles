@@ -19,10 +19,11 @@ to refresh Codex instructions without running the full bootstrap:
 bun run agents:generate
 ```
 
-Both bootstrap scripts also run the generator when Bun is available. It updates
-the marked section of `~/.codex/AGENTS.md` (or `AGENTS.md` under `CODEX_HOME`)
-and preserves personal instructions outside the markers. Start a new Codex
-session to pick up changes.
+Both bootstrap scripts also run the generator when Bun is available. It writes
+`~/.codex/AGENTS.md` (or `AGENTS.md` under `CODEX_HOME`) and saves a copy of
+the generated rules in `.dotfiles-agents` alongside it. This lets you add
+personal instructions above or below the rules without needing HTML comments.
+Start a new Codex session to pick up changes.
 
 Edit the source files in [`.cursor/rules/`](.cursor/rules/). The generator strips
 frontmatter and turns conditional rules into instructions scoped by `globs` or
