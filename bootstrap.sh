@@ -117,8 +117,7 @@ LAUNCH_AGENTS_DIR="$HOME/Library/LaunchAgents"
 LAUNCHD_DOMAIN="gui/$(id -u)"
 mkdir -p "$LAUNCH_AGENTS_DIR"
 # Disabled for now: com.knutkirkhorn.clickup-weekly-meetings
-# shellcheck disable=SC2043
-for LAUNCHD_LABEL in com.knutkirkhorn.macos-storage-check; do
+for LAUNCHD_LABEL in com.knutkirkhorn.macos-storage-check com.knutkirkhorn.brew-update; do
 	LAUNCHD_PLIST="$LAUNCH_AGENTS_DIR/$LAUNCHD_LABEL.plist"
 	ln -sfn "$DOTFILES_DIR/scripts/launchd/$LAUNCHD_LABEL.plist" "$LAUNCHD_PLIST"
 	launchctl bootout "$LAUNCHD_DOMAIN/$LAUNCHD_LABEL" 2>/dev/null || true
