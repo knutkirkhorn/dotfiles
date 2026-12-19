@@ -69,6 +69,11 @@ Run [`npm/npm.sh`](npm/npm.sh) to install global npm CLIs.
 
 ### macOS
 
+Run `./doctor` from the repository root to check shell dependencies, managed links,
+Git and shell settings, Cursor and agent files, and installed Brewfile packages.
+It reports all issues and exits with status 1 if anything needs attention.
+It does not install packages, refresh files or source your profile.
+
 Run this script to install some apps for macOS.
 
 ```sh

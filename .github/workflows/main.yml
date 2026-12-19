@@ -18,6 +18,7 @@ jobs:
             .aliases
             .bash_profile
             .functions
+            doctor
             bootstrap.sh
             brew-update.sh
             macos.sh
