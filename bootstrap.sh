@@ -67,6 +67,12 @@ cp "$DOTFILES_DIR/.cursor/rules/prefer-uv-over-pip.mdc" "$CURSOR_RULES_DIR/prefe
 cp "$DOTFILES_DIR/.cursor/rules/pull-request-titles.mdc" "$CURSOR_RULES_DIR/pull-request-titles.mdc"
 cp "$DOTFILES_DIR/.cursor/rules/suggest-commit-message.mdc" "$CURSOR_RULES_DIR/suggest-commit-message.mdc"
 
+if command -v bun >/dev/null 2>&1; then
+	bun "$DOTFILES_DIR/scripts/generate-agents.ts"
+else
+	echo "Skipping Codex instructions: install Bun and run bun run agents:generate" >&2
+fi
+
 # Symlink optional agent configuration stored outside this repository
 AGENT_EXTRAS_DIR="$HOME/.config/dotfiles/agent-extras"
 if [ -z "${AGENT_EXTRAS_SOURCE:-}" ] && [ ! -e "$AGENT_EXTRAS_DIR" ] && [ -t 0 ]; then
