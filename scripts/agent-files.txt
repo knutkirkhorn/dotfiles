@@ -1,0 +1,8 @@
+.agents
+.cursor/mcp.json
+.cursor/rules/docker-compose.mdc
+.cursor/rules/general-coding-practices.mdc
+.cursor/rules/javascript-typescript.mdc
+.cursor/rules/prefer-uv-over-pip.mdc
+.cursor/rules/pull-request-titles.mdc
+.cursor/rules/suggest-commit-message.mdc
