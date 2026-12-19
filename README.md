@@ -233,6 +233,12 @@ disabled there; add the label back to the launchd loop to re-enable). Logs go to
 `/tmp/clickup-weekly-meetings.out.log` and `/tmp/clickup-weekly-meetings.err.log`.
 Each log line is prefixed with a local timestamp.
 
+## Weekly Homebrew updates
+
+Run `source bootstrap.sh` on macOS to install or reload the [launchd job](scripts/launchd/com.knutkirkhorn.brew-update.plist).
+Every Monday at 09:00 local time, [`brew-update.sh`](brew-update.sh) updates Homebrew, upgrades packages, and runs cleanup.
+The job expects the checkout at `/Users/knutkirkhorn/dev/dotfiles` and logs output to `/tmp/brew-update.out.log` and errors to `/tmp/brew-update.err.log`.
+
 ## macOS storage alert
 
 `scripts/check-macos-storage.sh` checks available storage on `/` and shows an alert when less than 30% is available.
