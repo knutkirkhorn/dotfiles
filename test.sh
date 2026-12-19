@@ -4,6 +4,7 @@ set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+bash "$DOTFILES_DIR/tests/test-doctor.sh"
 bash "$DOTFILES_DIR/tests/test-open-repo.sh"
 bash "$DOTFILES_DIR/tests/test-open-pr.sh"
 bash "$DOTFILES_DIR/tests/test-open-gitlab-pr.sh"
