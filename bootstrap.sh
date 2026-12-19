@@ -10,7 +10,18 @@ DOTFILES_DIR="$(cd "$(dirname "$BOOTSTRAP_PATH")" && pwd)"
 (
 set -euo pipefail
 
-if ! git -C "$DOTFILES_DIR" pull --quiet; then
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--dry-run" ]; }; then
+	echo "Usage: source bootstrap.sh [--dry-run]" >&2
+	exit 2
+fi
+
+if [ "${1:-}" = "--dry-run" ]; then
+	bash "$DOTFILES_DIR/scripts/bootstrap-home.sh" --dry-run || exit 1
+	echo "Would refresh Cursor and agent files, reload launchd and source ~/.bash_profile"
+	exit 0
+fi
+
+if ! git -C "$DOTFILES_DIR" pull --quiet --ff-only; then
 	echo "Warning: git pull failed, continuing with local files" >&2
 fi
 
@@ -20,30 +31,8 @@ if [ -z "${AGENT_EXTRAS_SOURCE:-}" ] && [ -f "$DOTFILES_ENV_FILE" ]; then
 	AGENT_EXTRAS_SOURCE="$(sed -n 's/^AGENT_EXTRAS_SOURCE=//p' "$DOTFILES_ENV_FILE" | tail -n 1 | tr -d "\"'")"
 fi
 
-# Symlink files to ~
-ln -sf "$DOTFILES_DIR/.aliases" "$HOME/.aliases"
-ln -sf "$DOTFILES_DIR/.functions" "$HOME/.functions"
-ln -sf "$DOTFILES_DIR/.bash_profile" "$HOME/.bash_profile"
-ln -sf "$DOTFILES_DIR/global.gitignore" "$HOME/.gitignore"
-
-mkdir -p "$HOME/.config/ghostty"
-ln -sfn "$DOTFILES_DIR/.config/ghostty/config" "$HOME/.config/ghostty/config"
-
-# Make sure .zshrc imports .bash_profile
-ZSHRC_FILE="$HOME/.zshrc"
-touch "$ZSHRC_FILE"
-if ! grep -Fq "source ~/.bash_profile" "$ZSHRC_FILE"; then
-	{
-		echo
-		echo "# Include bash_profile"
-		echo "if [ -f ~/.bash_profile ]; then"
-		echo "    source ~/.bash_profile"
-		echo "fi"
-	} >>"$ZSHRC_FILE"
-fi
-
-# Used to hide the login message
-ln -sf "$DOTFILES_DIR/.hushlogin" "$HOME/.hushlogin"
+# Check every managed link before replacing any existing dotfiles.
+bash "$DOTFILES_DIR/scripts/bootstrap-home.sh" || exit 1
 
 # Copy agent configuration so local and external files can coexist
 if [ -L "$HOME/.agents" ]; then
@@ -114,18 +103,9 @@ mkdir -p "$LAUNCH_AGENTS_DIR"
 # shellcheck disable=SC2043
 for LAUNCHD_LABEL in com.knutkirkhorn.macos-storage-check; do
 	LAUNCHD_PLIST="$LAUNCH_AGENTS_DIR/$LAUNCHD_LABEL.plist"
-	ln -sfn "$DOTFILES_DIR/scripts/launchd/$LAUNCHD_LABEL.plist" "$LAUNCHD_PLIST"
 	launchctl bootout "$LAUNCHD_DOMAIN/$LAUNCHD_LABEL" 2>/dev/null || true
 	launchctl bootstrap "$LAUNCHD_DOMAIN" "$LAUNCHD_PLIST"
 done
-
-# Set global gitignore
-git config --global core.excludesfile ~/.gitignore
-
-# Check if .extra exists and create it if it doesn't
-if [ ! -f ~/.extra ]; then
-	touch ~/.extra
-fi
 )
 # Check the status separately because errexit is ignored in a subshell followed by ||
 BOOTSTRAP_STATUS=$?
@@ -135,8 +115,8 @@ if [ "$BOOTSTRAP_STATUS" -ne 0 ]; then
 	return "$BOOTSTRAP_STATUS" 2>/dev/null || exit "$BOOTSTRAP_STATUS"
 fi
 
-# Skip shellcheck for this file, we are already validating the one in the repo anyway
-# shellcheck source=/dev/null
-source ~/.bash_profile
-
-echo "Refreshed dotfiles!"
+if [ "${1:-}" != "--dry-run" ]; then
+	# shellcheck source=/dev/null
+	source ~/.bash_profile
+	echo "Refreshed dotfiles!"
+fi
