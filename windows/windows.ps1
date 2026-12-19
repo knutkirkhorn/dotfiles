@@ -1,29 +1,49 @@
-# GUI Apps
-# UniGetUI (https://github.com/marticliment/UniGetUI)
-winget install --exact --id MartiCliment.UniGetUI --source winget
-# GitHub Desktop (https://desktop.github.com/)
-winget install github-desktop
-# Cursor (https://cursor.com)
-winget install --id "Anysphere.Cursor" --exact --source winget --accept-source-agreements --disable-interactivity --silent --include-unknown --accept-package-agreements --force
-# TablePlus (https://tableplus.com/)
-winget install --id "TablePlus.TablePlus" --exact --source winget --accept-source-agreements --disable-interactivity --silent --include-unknown --accept-package-agreements --force
-winget install -e --id Spotify.Spotify
-winget install -e --id Discord.Discord
-winget install -e --id Microsoft.VisualStudioCode
-# Raycast
-winget install -e --id 9PFXXSHC64H3 --source msstore
-winget install -e --id Proxyman.Proxyman
-winget install -e --id Obsidian.Obsidian
-winget install -e --id Docker.DockerDesktop
-winget install -e --id T3Tools.T3Code
-winget install -e --id Anomaly.OpenCode.Desktop
+[CmdletBinding(SupportsShouldProcess)]
+param()
 
-# CLI Apps
-winget install --id=astral-sh.uv  -e
-# TODO: find if not possible to use the git shipped with GitHub Desktop?
-winget install --id Git.Git -e --source winget
-# scrcpy (https://github.com/Genymobile/scrcpy)
-winget install -e --id Genymobile.scrcpy
-winget install --id GitHub.cli -e
-winget install -e --id GLab.GLab
-winget install -e --id Rustlang.Rustup
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$packages = Import-Csv -LiteralPath (Join-Path $PSScriptRoot "packages.csv")
+$noApplicationsFound = 0x8A150014
+$installed = @()
+$skipped = @()
+$failed = @()
+
+foreach ($package in $packages) {
+	$id = $package.Id
+	$selection = @("--id", $id, "--exact", "--source", $package.Source, "--disable-interactivity")
+	if (-not $PSCmdlet.ShouldProcess("$id ($($package.Source))", "Install if missing")) {
+		continue
+	}
+
+	try {
+		# Use the exit code since WinGet translates its output.
+		winget list @selection --accept-source-agreements | Out-Null
+		if ($LASTEXITCODE -eq 0) {
+			$skipped += $id
+			continue
+		}
+		if ($LASTEXITCODE -ne $noApplicationsFound) {
+			throw "winget list failed with exit code $LASTEXITCODE"
+		}
+
+		winget install @selection --silent --no-upgrade --accept-source-agreements --accept-package-agreements
+		if ($LASTEXITCODE -ne 0) {
+			throw "winget install failed with exit code $LASTEXITCODE"
+		}
+		$installed += $id
+	} catch {
+		Write-Warning "$id - $_"
+		$failed += $id
+	}
+}
+
+if (-not $WhatIfPreference) {
+	Write-Output "Installed ($($installed.Count)) $($installed -join ', ')"
+	Write-Output "Skipped ($($skipped.Count)) $($skipped -join ', ')"
+	Write-Output "Failed ($($failed.Count)) $($failed -join ', ')"
+	if ($failed.Count) {
+		throw "Some packages could not be installed."
+	}
+}

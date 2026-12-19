@@ -97,7 +97,11 @@ Download hosts and checksum availability come from the catalog. No app is downlo
 
 ### Windows
 
-Windows setup scripts live under [`windows/`](windows/). Run [`windows/windows.ps1`](windows/windows.ps1) in PowerShell to install GUI and CLI apps via `winget` (run from the repo root, or adjust the path).
+[The Windows installer](windows/windows.ps1) checks each exact package ID and source in
+[`windows/packages.csv`](windows/packages.csv). Use `-WhatIf` to preview the list offline.
+Running it accepts source and package agreements and silently installs missing apps.
+Installed apps are skipped. Lookup and installation errors appear in the final summary
+and cause the script to fail after it has tried the remaining packages.
 
 ```powershell
 .\windows\windows.ps1

@@ -1,0 +1,9 @@
+name: Windows installer
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - shell: powershell
+        run: ./tests/test-windows.ps1
