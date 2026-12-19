@@ -46,6 +46,19 @@ jobs:
       - name: Run tests
         run: bash test.sh
 
+  codex-instructions:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun run agents:generate
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex home
+      - run: bun test scripts/generate-agents.test.ts
+
   lint-launchd:
     runs-on: macos-latest
     steps:

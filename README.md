@@ -10,6 +10,26 @@ Run this command when installing or refreshing the dotfiles
 source bootstrap.sh
 ```
 
+### Codex instructions
+
+From the repository root on Windows or macOS, run this with [Bun](https://bun.sh)
+to refresh Codex instructions without running the full bootstrap:
+
+```sh
+bun run agents:generate
+```
+
+Both bootstrap scripts also run the generator when Bun is available. It writes
+`~/.codex/AGENTS.md` (or `AGENTS.md` under `CODEX_HOME`) and saves a copy of
+the generated rules in `.dotfiles-agents` alongside it. This lets you add
+personal instructions above or below the rules without needing HTML comments.
+Start a new Codex session to pick up changes.
+
+Edit the source files in [`.cursor/rules/`](.cursor/rules/). The generator strips
+frontmatter and turns conditional rules into instructions scoped by `globs` or
+`description`. All `.mdc` files there are global except `dotfiles.mdc`, which
+the repository's [AGENTS.md](AGENTS.md) references directly.
+
 ### External Cursor and agent configuration
 
 Files that should stay outside this repository live in a separate directory
