@@ -37,10 +37,10 @@ if (Test-Path -LiteralPath $cursorMcpSource -PathType Leaf) {
 if (Get-Command bun -ErrorAction SilentlyContinue) {
 	& bun (Join-Path $dotfilesDir "scripts\generate-agents.ts")
 	if ($LASTEXITCODE -ne 0) {
-		throw "Failed to generate Codex instructions"
+		throw "Failed to generate agent instructions"
 	}
 } else {
-	Write-Warning "Skipping Codex instructions: install Bun and run bun run agents:generate"
+	Write-Warning "Skipping agent instructions: install Bun and run bun run agents:generate"
 }
 
 Write-Host "Refreshed Cursor and agent files"

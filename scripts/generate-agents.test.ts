@@ -80,3 +80,21 @@ test('sync the global rules once, keeping file and task scopes', async () => {
 		await rm(directory, {recursive: true, force: true});
 	}
 });
+
+test('sync Claude Code independently when enabled', async () => {
+	const home = await mkdtemp(join(tmpdir(), 'dotfiles shared-'));
+	const claude = join(home, 'CLAUDE.md');
+	try {
+		await generateAgents(home);
+		expect(await Bun.file(claude).exists()).toBe(false);
+		const rules = await readFile(join(home, 'AGENTS.md'), 'utf8');
+		await writeFile(claude, 'Claude notes\nOld rules\n');
+		await writeFile(join(home, '.dotfiles-claude'), 'Old rules');
+		await generateAgents(home, home);
+		await generateAgents(home, home);
+		expect(await readFile(claude, 'utf8')).toBe(`Claude notes\n${rules}`);
+		expect(await readFile(join(home, 'AGENTS.md'), 'utf8')).toBe(rules);
+	} finally {
+		await rm(home, {recursive: true, force: true});
+	}
+});
