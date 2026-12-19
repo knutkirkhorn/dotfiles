@@ -4,8 +4,8 @@ alwaysApply: true
 
 # Dotfiles Workflow
 
-- When adding a rule to `.cursor/rules/`, add its explicit `cp` entry to `bootstrap.sh` so it is synced to `~/.cursor/rules/`
-- Add skills to `.agents/skills/`, not `.cursor/skills/`. `bootstrap.sh` copies the whole `.agents/` directory to `~/.agents/`, so no `cp` entry is needed
+- When adding a rule to `.cursor/rules/`, list it in `scripts/agent-files.txt` unless it is project-only so it is synced to `~/.cursor/rules/`
+- Add skills to `.agents/skills/`, not `.cursor/skills/`. `scripts/sync-agents.ts` copies the whole `.agents/` directory to `~/.agents/`, so no separate manifest entry is needed
 - After finishing changes, run the same checks as CI (`.github/workflows/main.yml`) and fix any failures:
   - `shellcheck <changed shell files>` with no global exclusions; use inline `# shellcheck` directives only for intentional cases
   - `bun lint` and `bun format:check`

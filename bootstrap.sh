@@ -45,28 +45,6 @@ fi
 # Used to hide the login message
 ln -sf "$DOTFILES_DIR/.hushlogin" "$HOME/.hushlogin"
 
-# Copy agent configuration so local and external files can coexist
-if [ -L "$HOME/.agents" ]; then
-	AGENTS_LINK_TARGET="$(readlink "$HOME/.agents")"
-	if [ "$AGENTS_LINK_TARGET" != "$DOTFILES_DIR/.agents" ]; then
-		echo "Cannot replace .agents symlink: $HOME/.agents points to $AGENTS_LINK_TARGET" >&2
-		exit 1
-	fi
-	rm "$HOME/.agents"
-fi
-mkdir -p "$HOME/.agents"
-cp -R "$DOTFILES_DIR/.agents/." "$HOME/.agents/"
-
-# Copy Cursor rules to home directory
-CURSOR_RULES_DIR="$HOME/.cursor/rules"
-mkdir -p "$CURSOR_RULES_DIR"
-cp "$DOTFILES_DIR/.cursor/rules/general-coding-practices.mdc" "$CURSOR_RULES_DIR/general-coding-practices.mdc"
-cp "$DOTFILES_DIR/.cursor/rules/docker-compose.mdc" "$CURSOR_RULES_DIR/docker-compose.mdc"
-cp "$DOTFILES_DIR/.cursor/rules/javascript-typescript.mdc" "$CURSOR_RULES_DIR/javascript-typescript.mdc"
-cp "$DOTFILES_DIR/.cursor/rules/prefer-uv-over-pip.mdc" "$CURSOR_RULES_DIR/prefer-uv-over-pip.mdc"
-cp "$DOTFILES_DIR/.cursor/rules/pull-request-titles.mdc" "$CURSOR_RULES_DIR/pull-request-titles.mdc"
-cp "$DOTFILES_DIR/.cursor/rules/suggest-commit-message.mdc" "$CURSOR_RULES_DIR/suggest-commit-message.mdc"
-
 # Symlink optional agent configuration stored outside this repository
 AGENT_EXTRAS_DIR="$HOME/.config/dotfiles/agent-extras"
 if [ -z "${AGENT_EXTRAS_SOURCE:-}" ] && [ ! -e "$AGENT_EXTRAS_DIR" ] && [ -t 0 ]; then
@@ -79,32 +57,19 @@ fi
 if [ -n "${AGENT_EXTRAS_SOURCE:-}" ]; then
 	AGENT_EXTRAS_SOURCE="${AGENT_EXTRAS_SOURCE/#\~/$HOME}"
 	if [ ! -d "$AGENT_EXTRAS_SOURCE" ]; then
-		echo "Skipping agent extras: $AGENT_EXTRAS_SOURCE is not a directory"
+		echo "Invalid agent extras directory: $AGENT_EXTRAS_SOURCE" >&2
+		exit 1
 	elif [ -e "$AGENT_EXTRAS_DIR" ] && [ ! -L "$AGENT_EXTRAS_DIR" ]; then
-		echo "Skipping agent extras: $AGENT_EXTRAS_DIR exists and is not a symlink"
+		echo "Cannot replace agent extras directory: $AGENT_EXTRAS_DIR" >&2
+		exit 1
 	else
 		mkdir -p "$(dirname "$AGENT_EXTRAS_DIR")"
 		ln -sfn "$AGENT_EXTRAS_SOURCE" "$AGENT_EXTRAS_DIR"
 	fi
 fi
 
-# Overlay agent extras on top of the repository-managed files
-if [ -d "$AGENT_EXTRAS_DIR/.cursor" ]; then
-	mkdir -p "$HOME/.cursor"
-	cp -R "$AGENT_EXTRAS_DIR/.cursor/." "$HOME/.cursor/"
-fi
-if [ -d "$AGENT_EXTRAS_DIR/.agents" ]; then
-	mkdir -p "$HOME/.agents"
-	cp -R "$AGENT_EXTRAS_DIR/.agents/." "$HOME/.agents/"
-fi
-
-# Stop Cursor from adding itself as co-author on commits and pull requests
-cursor_cli_config=~/.cursor/cli-config.json
-if [ -f "$cursor_cli_config" ] && ! jq -e '.attribution.attributeCommitsToAgent == false and .attribution.attributePRsToAgent == false' "$cursor_cli_config" >/dev/null 2>&1; then
-	jq '.attribution.attributeCommitsToAgent = false | .attribution.attributePRsToAgent = false' "$cursor_cli_config" >"$cursor_cli_config.tmp" &&
-		mv "$cursor_cli_config.tmp" "$cursor_cli_config"
-fi
-unset cursor_cli_config
+# Use the same manifest and conflict checks as Windows.
+bun --no-env-file "$DOTFILES_DIR/scripts/sync-agents.ts"
 
 # Symlink and reload launchd jobs
 LAUNCH_AGENTS_DIR="$HOME/Library/LaunchAgents"

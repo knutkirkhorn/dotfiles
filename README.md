@@ -12,8 +12,19 @@ source bootstrap.sh
 
 ### External Cursor and agent configuration
 
+Both bootstraps require Bun. [The manifest](scripts/agent-files.txt) selects the
+agent tree, global rules and MCP configuration. Project rules stay in the repo.
+Run `bun --no-env-file scripts/sync-agents.ts --check` on either platform or
+`.\windows\bootstrap.ps1 -Check` on Windows to report drift without writing.
+
+Sync remembers the last installed content hashes in
+`~/.config/dotfiles/agent-hashes.json`. A different existing copy on first run
+or a locally edited copy stops the sync before any managed copies are written.
+Merge it into the source or move it aside and rerun. Unlisted files are kept.
+Existing Cursor CLI settings are preserved while disabling commit and PR attribution.
+
 Files that should stay outside this repository live in a separate directory
-(for example another repository). `bootstrap.sh` symlinks
+(for example another repository). On macOS, `bootstrap.sh` symlinks
 `~/.config/dotfiles/agent-extras` to that directory. It mirrors Cursor and agent
 home directories:
 
@@ -27,12 +38,12 @@ home directories:
     └── skills/
 ```
 
-Running `source bootstrap.sh` copies these files into `~/.cursor` and
-`~/.agents` after the repository-managed files. External files therefore
+Both platforms overlay these files before copying to `~/.cursor` and `~/.agents`. External files therefore
 override files with the same relative path. The destination files are regular
 copies, not symlinks.
 
-Set the source directory in `.env`:
+Set the source directory in `.env` on either platform using an absolute path.
+Windows reads it directly without creating a symlink.
 
 ```sh
 AGENT_EXTRAS_SOURCE="/path/to/private-config"
@@ -41,7 +52,7 @@ AGENT_EXTRAS_SOURCE="/path/to/private-config"
 Only this line is read from `.env`, so other variables in it are not exported
 into your shell. A leading `~` is expanded, but other shell variables are not.
 
-If `AGENT_EXTRAS_SOURCE` is not set and the symlink does not exist yet,
+On macOS, if `AGENT_EXTRAS_SOURCE` is not set and the symlink does not exist yet,
 `bootstrap.sh` asks for the path and saves the answer to `.env`. Leave it empty
 to skip. An existing symlink is kept as is when no source is set.
 
